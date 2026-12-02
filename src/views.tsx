@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useTransform, type Variants } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { View } from "./content";
 import { B, LITE } from "./perf";
 
@@ -476,6 +476,60 @@ function Phones({ v }: { v: Extract<View, { k: "phones" }> }) {
   );
 }
 
+function Versus({ v }: { v: Extract<View, { k: "versus" }> }) {
+  const a = useRef<HTMLVideoElement>(null);
+  const b = useRef<HTMLVideoElement>(null);
+  const ended = useRef(0);
+  const restart = () => {
+    ended.current = 0;
+    for (const el of [a.current, b.current]) {
+      if (!el) continue;
+      el.currentTime = 0;
+      el.play().catch(() => {});
+    }
+  };
+  useEffect(() => {
+    const t = window.setTimeout(restart, 900);
+    return () => clearTimeout(t);
+  }, []);
+  const onEnded = () => {
+    ended.current += 1;
+    if (ended.current >= 2) window.setTimeout(restart, 1800);
+  };
+  const phone = (ref: React.RefObject<HTMLVideoElement | null>, s: { src: string; poster: string; label: string }, i: number, accent: boolean) => (
+    <motion.div
+      className={`vs-col${accent ? " vs-after" : ""}`}
+      initial={{ opacity: 0, y: 60, ...B(8) }}
+      animate={{ opacity: 1, y: 0, ...(LITE ? {} : { filter: "blur(0px)" }) }}
+      transition={{ duration: 1, ease: EASE, delay: 0.25 + i * 0.12 }}
+    >
+      <div className="vs-phone">
+        <video ref={ref} src={s.src} poster={s.poster} muted playsInline preload="auto" onEnded={onEnded} />
+      </div>
+      <div className="vs-label">{s.label}</div>
+    </motion.div>
+  );
+  return (
+    <div className="vs">
+      <div className="vs-text">
+        {v.eyebrow && <Rise className="eyebrow">{v.eyebrow}</Rise>}
+        <Lines lines={[v.title]} />
+        <Rise i={3} className="vs-note">{v.note}</Rise>
+        <Rise i={4}>
+          <button className="vs-replay" onClick={restart}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+            repetir
+          </button>
+        </Rise>
+      </div>
+      <div className="vs-phones">
+        {phone(a, v.before, 0, false)}
+        {phone(b, v.after, 1, true)}
+      </div>
+    </div>
+  );
+}
+
 function Fin() {
   return (
     <>
@@ -518,6 +572,8 @@ export function ViewBody({ v }: { v: View }) {
       return <Quote v={v} />;
     case "phones":
       return <Phones v={v} />;
+    case "versus":
+      return <Versus v={v} />;
     case "fin":
       return <Fin />;
   }

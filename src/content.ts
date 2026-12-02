@@ -17,6 +17,7 @@ export type View =
   | { k: "steps"; eyebrow?: string; title: string; steps: { t: string; d: string }[]; ctx?: string }
   | { k: "quote"; text: string; draft?: boolean; ctx?: string }
   | { k: "phones"; title: string; apps: string[]; ctx?: string }
+  | { k: "versus"; eyebrow?: string; title: string; note: string; before: { src: string; poster: string; label: string }; after: { src: string; poster: string; label: string }; ctx?: string }
   | { k: "fin"; ctx?: string };
 
 export type Topic = {
@@ -274,6 +275,15 @@ export const TOPICS: Topic[] = [
         title: "Un diseño. Cinco apps.",
         apps: ["Flex Bill", "Tap Order & Pay", "Pick & Go", "Room Service", "Tap & Pay"],
         ctx: "El diseño de Pick & Go se llevó a Room Service, Tap Order & Pay, Flex Bill y Tap & Pay sobre @even/ui.",
+      },
+      {
+        k: "versus",
+        eyebrow: "pick & go",
+        title: "Antes y después.",
+        note: "El mismo pedido, con los mismos datos, en las dos versiones.",
+        before: { src: "/video/pickandgo-old.mp4", poster: "/video/pickandgo-old.jpg", label: "Antes · producción" },
+        after: { src: "/video/pickandgo-red.mp4", poster: "/video/pickandgo-red.jpg", label: "Después · rediseño" },
+        ctx: "Grabación automática del mismo flujo en ambas apps con una API simulada (sin cobros reales): menú, platillo, carrito, propina, pago y confirmación.",
       },
       {
         k: "steps",

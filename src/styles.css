@@ -309,3 +309,26 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 .portrait .fin-m { font-size: 24px; line-height: 1.6; padding: 0 40px; }
 .portrait .stream { inset: -170px -64px; }
 .portrait .wheel { -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%); }
+
+/* Antes y después (videos) */
+.vs { display: flex; align-items: center; justify-content: space-between; gap: 64px; }
+.vs-text { flex: 1; min-width: 0; }
+.vs .lines { font-size: 96px; }
+.vs-note { font-size: 30px; line-height: 1.35; color: var(--muted); margin-top: 24px; max-width: 520px; }
+.vs-replay { margin-top: 36px; display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 99px; border: 1px solid var(--line); font-family: var(--mono); font-size: 18px; color: var(--muted); transition: background-color 0.3s; }
+.vs-replay:hover { background: var(--line); }
+.vs-replay svg { width: 18px; height: 18px; }
+.vs-phones { display: flex; gap: 44px; }
+.vs-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.vs-phone { width: 330px; height: 562px; border-radius: 42px; padding: 10px; background: #0b2b20; box-shadow: 0 0 0 2px rgb(254 254 235 / 0.12), 0 40px 80px -30px rgb(0 0 0 / 0.6); }
+.vs-phone video { width: 100%; height: 100%; object-fit: cover; border-radius: 33px; display: block; background: #fff; }
+.vs-label { font-family: var(--mono); font-size: 18px; color: var(--muted); }
+.vs-after .vs-label { color: var(--accent); }
+.vs-after .vs-phone { box-shadow: 0 0 0 2px var(--grass), 0 40px 80px -30px rgb(0 0 0 / 0.6); }
+.portrait .vs { flex-direction: column; align-items: stretch; gap: 48px; }
+.portrait .vs .lines { font-size: 100px; }
+.portrait .vs-note { font-size: 32px; max-width: none; }
+.portrait .vs-replay { font-size: 22px; margin-top: 24px; }
+.portrait .vs-phones { justify-content: center; gap: 36px; }
+.portrait .vs-phone { width: 360px; height: 613px; }
+.portrait .vs-label { font-size: 22px; }
