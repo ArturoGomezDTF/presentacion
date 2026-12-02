@@ -2,6 +2,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransfo
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TOPICS, type Tone } from "./content";
 import { connect, detectHost, type Cursor, type NavState } from "./sync";
+import { B, LITE } from "./perf";
 import { Asterisk, EASE, ViewBody } from "./views";
 
 const N = TOPICS.length;
@@ -14,7 +15,7 @@ const LayoutCtx = createContext<Layout>(LAND);
 const clipCard = (L: Layout) =>
   `inset(${L.card.y}px ${L.W - L.card.x - L.card.w}px ${L.H - L.card.y - L.card.h}px ${L.card.x}px round ${L.card.r}px)`;
 const CLIP_FULL = "inset(0px 0px 0px 0px round 0px)";
-const MORPH_MS = 900;
+const MORPH_MS = LITE ? 700 : 900;
 
 const TONE_BG: Record<Tone, string> = { evergreen: "#023828", offwhite: "#fefeeb", grass: "#82e657", aqua: "#c3feff" };
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -53,7 +54,7 @@ function WheelCard({ i, offset, onPick }: { i: number; offset: MotionValue<numbe
   const rotateX = useTransform(p, (d) => -d * 9);
   const opacity = useTransform(p, (d) => Math.max(0, 1 - Math.max(0, Math.abs(d) - 0.6) * (portrait ? 0.95 : 0.55)));
   const zIndex = useTransform(p, (d) => 100 - Math.round(Math.abs(d) * 10));
-  const filter = useTransform(p, (d) => `blur(${Math.max(0, Math.abs(d) - 0.5) * 3}px)`);
+  const filter = useTransform(p, (d) => (LITE ? "none" : `blur(${Math.max(0, Math.abs(d) - 0.5) * 3}px)`));
   const pointerEvents = useTransform(p, (d) => (Math.abs(d) < 2.2 ? "auto" : "none"));
 
   return (
@@ -175,11 +176,14 @@ function TopicView({
   const L = useContext(LayoutCtx);
   const clip = clipCard(L);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  // En móvil el contenido se monta cuando termina la expansión: así la GPU no hace ambas cosas a la vez.
+  const [ready, setReady] = useState(!LITE);
   return (
     <motion.div
       className={`topic tone-${t.tone}`}
       initial={{ clipPath: clip }}
       animate={{ clipPath: CLIP_FULL, transition: { duration: MORPH_MS / 1000, ease: [0.76, 0, 0.24, 1] } }}
+      onAnimationComplete={() => setReady(true)}
       exit={{ clipPath: clip, transition: { duration: MORPH_MS / 1000, ease: [0.76, 0, 0.24, 1], delay: 0.1 } }}
       onPointerDown={(e) => {
         swipe.current = { x: e.clientX, y: e.clientY };
@@ -213,15 +217,17 @@ function TopicView({
         </div>
 
         <AnimatePresence mode="wait" initial={true}>
+          {ready && (
           <motion.div
             key={view}
             className={`view${v.k === "fin" ? " fin" : ""}`}
             initial="hidden"
             animate="show"
-            exit={{ opacity: 0, y: -18, filter: "blur(8px)", transition: { duration: 0.32, ease: [0.4, 0, 1, 1] } }}
+            exit={{ opacity: 0, y: -18, ...B(8), transition: { duration: 0.32, ease: [0.4, 0, 1, 1] } }}
           >
             <ViewBody v={v} />
           </motion.div>
+          )}
         </AnimatePresence>
 
         <button className="side-arrow left" onClick={onPrev} aria-label="Anterior">

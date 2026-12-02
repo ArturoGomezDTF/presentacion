@@ -1,6 +1,7 @@
 import { animate, motion, useMotionValue, useTransform, type Variants } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { View } from "./content";
+import { B, LITE } from "./perf";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -9,11 +10,11 @@ const fmt = (n: number, dec = 0) =>
 
 /** Hijo que entra con desenfoque suave: la transición entre vistas se siente como un solo movimiento. */
 export const rise: Variants = {
-  hidden: { opacity: 0, y: 28, filter: "blur(10px)" },
+  hidden: { opacity: 0, y: 28, ...B(10) },
   show: (i: number = 0) => ({
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
+    ...B(0),
     transition: { duration: 0.9, ease: EASE, delay: 0.12 + i * 0.08 },
   }),
 };
@@ -138,8 +139,8 @@ const SNIPPETS = [
 function Stream({ v }: { v: Extract<View, { k: "stream" }> }) {
   const cols = useMemo(
     () =>
-      Array.from({ length: 6 }, (_, c) =>
-        Array.from({ length: 80 }, (_, r) => SNIPPETS[(r * 7 + c * 5) % SNIPPETS.length]).join("\n"),
+      Array.from({ length: LITE ? 3 : 6 }, (_, c) =>
+        Array.from({ length: LITE ? 40 : 80 }, (_, r) => SNIPPETS[(r * 7 + c * 5) % SNIPPETS.length]).join("\n"),
       ),
     [],
   );
@@ -301,7 +302,7 @@ function Merge({ v }: { v: Extract<View, { k: "merge" }> }) {
               key={a}
               className="app-card"
               style={{ left }}
-              initial={{ opacity: 0, y: 40, filter: "blur(8px)" }}
+              initial={{ opacity: 0, y: 40, ...B(8) }}
               animate={
                 merged
                   ? {
@@ -309,9 +310,9 @@ function Merge({ v }: { v: Extract<View, { k: "merge" }> }) {
                       y: [40, 0, 0, -10],
                       x: [0, 0, 0, (672 - 124 - left)],
                       scale: [1, 1, 1, 0.6],
-                      filter: ["blur(8px)", "blur(0px)", "blur(0px)", "blur(0px)"],
+                      ...(LITE ? {} : { filter: ["blur(8px)", "blur(0px)", "blur(0px)", "blur(0px)"] }),
                     }
-                  : { opacity: 1, y: 0, filter: "blur(0px)" }
+                  : { opacity: 1, y: 0, ...B(0) }
               }
               transition={
                 merged
@@ -399,8 +400,8 @@ function Steps({ v }: { v: Extract<View, { k: "steps" }> }) {
           <motion.div
             key={i}
             className="step"
-            initial={{ opacity: 0, y: 30, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 30, ...B(8) }}
+            animate={{ opacity: 1, y: 0, ...B(0) }}
             transition={{ duration: 0.8, ease: EASE, delay: 0.5 + i * 0.14 }}
           >
             <div className="step-t">{s.t}</div>
@@ -422,8 +423,8 @@ function Quote({ v }: { v: Extract<View, { k: "quote" }> }) {
           key={i}
           style={{ display: "inline-block", whiteSpace: "pre" }}
           variants={{
-            hidden: { opacity: 0, y: 14, filter: "blur(8px)" },
-            show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: EASE, delay: 0.15 + i * 0.045 } },
+            hidden: { opacity: 0, y: 14, ...B(8) },
+            show: { opacity: 1, y: 0, ...B(0), transition: { duration: 0.7, ease: EASE, delay: 0.15 + i * 0.045 } },
           }}
         >
           {w + (i < words.length - 1 ? " " : "")}
