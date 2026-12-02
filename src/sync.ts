@@ -37,6 +37,7 @@ export function connect(isHost: boolean, h: Handlers) {
   let beat: number | undefined;
 
   try {
+    if (!URL || !KEY) throw new Error("Sin configuración de Supabase");
     const sb = createClient(URL, KEY, { realtime: { params: { eventsPerSecond: 30 } } });
     ch = sb.channel("presentacion-estancia", { config: { broadcast: { self: false }, presence: { key: id } } });
 
