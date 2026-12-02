@@ -232,3 +232,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .cursor { position: absolute; left: 0; top: 0; z-index: 40; pointer-events: none; }
 .cursor svg { width: 30px; height: 30px; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.3)); }
 .cursor span { position: absolute; left: 24px; top: 24px; font-family: var(--sans); font-weight: 700; font-size: 14px; background: var(--grass); color: var(--evergreen); padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+
+/* Flechas laterales discretas */
+.side-arrow {
+  position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; z-index: 5;
+  display: grid; place-items: center; border-radius: 99px; color: var(--fg); opacity: 0.32;
+  transition: opacity 0.3s, background-color 0.3s;
+}
+.side-arrow:hover { opacity: 1; background: var(--line); }
+.side-arrow svg { width: 26px; height: 26px; }
+.side-arrow.left { left: 28px; }
+.side-arrow.right { right: 28px; }

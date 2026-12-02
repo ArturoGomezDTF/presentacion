@@ -147,6 +147,7 @@ function TopicView({
   onBack,
   onView,
   onNext,
+  onPrev,
   onCtx,
 }: {
   topic: number;
@@ -155,6 +156,7 @@ function TopicView({
   onBack: () => void;
   onView: (v: number) => void;
   onNext: () => void;
+  onPrev: () => void;
   onCtx: () => void;
 }) {
   const t = TOPICS[topic];
@@ -199,6 +201,17 @@ function TopicView({
             <ViewBody v={v} />
           </motion.div>
         </AnimatePresence>
+
+        <button className="side-arrow left" onClick={onPrev} aria-label="Anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <button className="side-arrow right" onClick={onNext} aria-label="Siguiente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
 
         <AnimatePresence>
           {ctxOpen && v.ctx && (
@@ -287,8 +300,10 @@ export default function App() {
     [offset],
   );
 
+  const targetRef = useRef(0);
   const snapTo = useCallback(
     (target: number, velocity = 0) => {
+      targetRef.current = target;
       offsetAnim.current?.stop();
       offsetAnim.current = animate(offset, target, { type: "spring", stiffness: 140, damping: 22, velocity });
     },
@@ -392,10 +407,10 @@ export default function App() {
       } else {
         if (k === "ArrowDown" || k === "ArrowRight") {
           userAct();
-          snapTo(Math.round(offset.get()) + 1);
+          snapTo(targetRef.current + 1);
         } else if (k === "ArrowUp" || k === "ArrowLeft") {
           userAct();
-          snapTo(Math.round(offset.get()) - 1);
+          snapTo(targetRef.current - 1);
         } else if (k === "Enter" || k === " ") next();
         else return;
       }
@@ -405,22 +420,32 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [back, goTo, next, offset, prev, snapTo, userAct]);
 
-  // Rueda / trackpad en el carrusel: movimiento continuo con imán al soltar
+  // Rueda / trackpad en el carrusel: cada gesto avanza una tarjeta con animación de resorte.
+  // Se acumula el delta y, al cruzar el umbral, se da un paso; la pausa evita que la inercia del trackpad brinque varias.
   useEffect(() => {
-    let timer: number | undefined;
+    let acc = 0;
+    let lockUntil = 0;
+    let resetTimer: number | undefined;
     const onWheel = (e: WheelEvent) => {
       if (navRef.current.topic !== null) return;
       e.preventDefault();
-      userAct();
-      offsetAnim.current?.stop();
       const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      offset.set(offset.get() + d / 420);
-      clearTimeout(timer);
-      timer = window.setTimeout(() => snapTo(Math.round(offset.get())), 120);
+      const px = e.deltaMode === 1 ? d * 40 : d;
+      const now = performance.now();
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => (acc = 0), 180);
+      if (now < lockUntil) return;
+      acc += px;
+      if (Math.abs(acc) >= 40) {
+        userAct();
+        snapTo(targetRef.current + Math.sign(acc));
+        acc = 0;
+        lockUntil = now + 420;
+      }
     };
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel);
-  }, [offset, snapTo, userAct]);
+  }, [snapTo, userAct]);
 
   const onDrag = useCallback(
     (dy: number, phase: "move" | "end", v: number) => {
@@ -501,6 +526,7 @@ export default function App() {
               ctxOpen={ctxOpen}
               onBack={back}
               onNext={next}
+              onPrev={prev}
               onView={(v) => {
                 userAct();
                 goTo({ topic: nav.topic, view: v });
