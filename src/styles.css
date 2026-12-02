@@ -243,3 +243,69 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .side-arrow svg { width: 26px; height: 26px; }
 .side-arrow.left { left: 28px; }
 .side-arrow.right { right: 28px; }
+
+.hint-touch { display: none; }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+
+/* ============ Vertical (celular): escenario 900×1600 ============ */
+.portrait .hub-side { left: 64px; right: 64px; top: 72px; bottom: auto; width: auto; height: 300px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 0 24px; }
+.portrait .hub-side > div:first-child { grid-column: 2; grid-row: 1; }
+.portrait .hub-side > div:nth-child(2) { grid-column: 1; grid-row: 1 / span 2; }
+.portrait .hub-wordmark { width: 130px; margin: 0 -12px 0 0; }
+.portrait .hub-title { font-size: 92px; }
+.portrait .hub-meta { font-size: 22px; }
+.portrait .hint-desktop { display: none; }
+.portrait .hint-touch { display: block; position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-family: var(--mono); font-size: 22px; color: rgb(2 56 40 / 0.5); }
+.portrait .hub-side .hint-touch { position: fixed; }
+.portrait .wheel { left: 0; top: 380px; width: 900px; height: 1220px; perspective: 2400px; }
+.portrait .card { left: 60px; top: 290px; width: 780px; height: 640px; border-radius: 44px; padding: 52px 52px 48px; }
+.portrait .card-top { font-size: 24px; }
+.portrait .card-title { font-size: 112px; line-height: 0.95; }
+.portrait .card-enter { font-size: 22px; }
+.portrait .card-ast { width: 420px; height: 420px; right: -90px; bottom: -110px; }
+
+.portrait .topic-bar { left: 56px; right: 56px; top: 64px; height: 56px; font-size: 22px; }
+.portrait .topic-back svg { width: 26px; height: 26px; }
+.portrait .progress button { width: 36px; height: 8px; }
+.portrait .topic-foot { left: 56px; right: 56px; bottom: 60px; height: 64px; font-size: 22px; }
+.portrait .ctx-btn { padding: 14px 22px; }
+.portrait .ctx-btn i { width: 26px; height: 26px; font-size: 16px; }
+.portrait .ctx-panel { left: 56px; right: 56px; width: auto; bottom: 150px; font-size: 30px; padding: 32px 36px; border-radius: 32px; }
+.portrait .side-arrow { display: none; }
+
+.portrait .view { left: 64px; right: 64px; top: 170px; bottom: 170px; }
+.portrait .eyebrow { font-size: 26px; }
+.portrait .lines { font-size: 108px; }
+.portrait .lines.serif { font-size: 128px; }
+.portrait .big-number { font-size: 260px; }
+.portrait .big-label { font-size: 60px; line-height: 1.1; }
+.portrait .big-sub { font-size: 34px; }
+.portrait .stat-row { grid-template-columns: 1fr 1fr !important; }
+.portrait .stat { min-height: 300px; }
+.portrait .stat-l { font-size: 28px; }
+.portrait .cmp-row { grid-template-columns: 1fr auto 1fr; gap: 8px 20px; padding: 34px 0; }
+.portrait .cmp-label { grid-column: 1 / -1; font-size: 24px; }
+.portrait .cmp-before { font-size: 48px; }
+.portrait .cmp-after { font-size: 60px; }
+.portrait .chart-wrap { height: auto; }
+.portrait .chart-wrap svg { position: relative; width: 100%; height: auto; margin-top: 260px; }
+.portrait .chart-axis { font-size: 30px; }
+.portrait .chart-big { left: 0; top: 0; }
+.portrait .chart-big .stat-v { font-size: 150px; }
+.portrait .steps { grid-template-columns: 1fr 1fr !important; }
+.portrait .step-t { font-size: 52px; }
+.portrait .step-d { font-size: 24px; }
+.portrait .steps-title { font-size: 92px; }
+.portrait .chipx { font-size: 28px; }
+.portrait .chips-foot { font-size: 24px; flex-wrap: wrap; }
+.portrait .merge { zoom: 0.575; height: 560px; }
+.portrait .merge-caption { font-size: 64px; line-height: 1.1; }
+.portrait .phones { zoom: 0.6; height: 600px; margin-top: 80px; }
+.portrait .phones-title { font-size: 92px; }
+.portrait .code { font-size: 27px; padding: 36px 36px; }
+.portrait .type-caption { font-size: 84px; }
+.portrait .quote { font-size: 92px; }
+.portrait .fin-t { font-size: 180px; }
+.portrait .fin-m { font-size: 24px; line-height: 1.6; padding: 0 40px; }
+.portrait .stream { inset: -170px -64px; }
+.portrait .wheel { -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%); }

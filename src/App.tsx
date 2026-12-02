@@ -1,15 +1,18 @@
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TOPICS, type Tone } from "./content";
 import { connect, detectHost, type Cursor, type NavState } from "./sync";
 import { Asterisk, EASE, ViewBody } from "./views";
 
 const N = TOPICS.length;
-const STAGE_W = 1600;
-const STAGE_H = 900;
-// Rectángulo de la tarjeta central del carrusel, en coordenadas del escenario. La vista de tema nace y muere aquí.
-const CARD = { x: 600, y: 230, w: 880, h: 440, r: 36 };
-const CLIP_CARD = `inset(${CARD.y}px ${STAGE_W - CARD.x - CARD.w}px ${STAGE_H - CARD.y - CARD.h}px ${CARD.x}px round ${CARD.r}px)`;
+// Dos escenarios fijos: horizontal (1600×900) y vertical para celular (900×1600).
+// La tarjeta central de cada uno es el rectángulo donde nace y muere la vista de tema.
+type Layout = { portrait: boolean; W: number; H: number; card: { x: number; y: number; w: number; h: number; r: number }; spacing: number };
+const LAND: Layout = { portrait: false, W: 1600, H: 900, card: { x: 600, y: 230, w: 880, h: 440, r: 36 }, spacing: 300 };
+const PORT: Layout = { portrait: true, W: 900, H: 1600, card: { x: 60, y: 670, w: 780, h: 640, r: 44 }, spacing: 330 };
+const LayoutCtx = createContext<Layout>(LAND);
+const clipCard = (L: Layout) =>
+  `inset(${L.card.y}px ${L.W - L.card.x - L.card.w}px ${L.H - L.card.y - L.card.h}px ${L.card.x}px round ${L.card.r}px)`;
 const CLIP_FULL = "inset(0px 0px 0px 0px round 0px)";
 const MORPH_MS = 900;
 
@@ -20,29 +23,35 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Nav = { topic: number | null; view: number };
 
 /* ---------- Escala del escenario ---------- */
-function useStageScale() {
-  const [s, setS] = useState(1);
+function useStage() {
+  const [st, setSt] = useState({ scale: 1, L: LAND });
   useLayoutEffect(() => {
-    const f = () => setS(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H));
+    const f = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const L = w / h < 0.85 ? PORT : LAND;
+      setSt({ scale: Math.min(w / L.W, h / L.H), L });
+    };
     f();
     window.addEventListener("resize", f);
     return () => window.removeEventListener("resize", f);
   }, []);
-  return s;
+  return st;
 }
 
 /* ---------- Carrusel vertical infinito ---------- */
 function WheelCard({ i, offset, onPick }: { i: number; offset: MotionValue<number>; onPick: (i: number) => void }) {
   const t = TOPICS[i];
+  const { spacing, portrait } = useContext(LayoutCtx);
   const p = useTransform(offset, (o) => {
     let d = mod(i - o, N);
     if (d > N / 2) d -= N;
     return d;
   });
-  const y = useTransform(p, (d) => Math.sign(d) * (Math.abs(d) ** 0.82) * 300);
+  const y = useTransform(p, (d) => Math.sign(d) * (Math.abs(d) ** 0.82) * spacing);
   const scale = useTransform(p, (d) => 1 - Math.min(Math.abs(d), 3) * 0.1);
   const rotateX = useTransform(p, (d) => -d * 9);
-  const opacity = useTransform(p, (d) => Math.max(0, 1 - Math.max(0, Math.abs(d) - 0.6) * 0.55));
+  const opacity = useTransform(p, (d) => Math.max(0, 1 - Math.max(0, Math.abs(d) - 0.6) * (portrait ? 0.95 : 0.55)));
   const zIndex = useTransform(p, (d) => 100 - Math.round(Math.abs(d) * 10));
   const filter = useTransform(p, (d) => `blur(${Math.max(0, Math.abs(d) - 0.5) * 3}px)`);
   const pointerEvents = useTransform(p, (d) => (Math.abs(d) < 2.2 ? "auto" : "none"));
@@ -90,7 +99,7 @@ function Hub({ offset, onPick, onDrag }: { offset: MotionValue<number>; onPick: 
             ago – nov 2026
           </div>
         </div>
-        <div className="hub-hint">
+        <div className="hub-hint hint-desktop">
           <span>
             <span className="kbd">↑↓</span>explorar
           </span>
@@ -101,6 +110,7 @@ function Hub({ offset, onPick, onDrag }: { offset: MotionValue<number>; onPick: 
             <span className="kbd">c</span>contexto
           </span>
         </div>
+        <div className="hub-hint hint-touch">desliza para explorar · toca para abrir</div>
       </div>
       <div
         className="wheel"
@@ -162,15 +172,27 @@ function TopicView({
   const t = TOPICS[topic];
   const v = t.views[view];
   const last = view === t.views.length - 1;
+  const L = useContext(LayoutCtx);
+  const clip = clipCard(L);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   return (
     <motion.div
       className={`topic tone-${t.tone}`}
-      initial={{ clipPath: CLIP_CARD }}
+      initial={{ clipPath: clip }}
       animate={{ clipPath: CLIP_FULL, transition: { duration: MORPH_MS / 1000, ease: [0.76, 0, 0.24, 1] } }}
-      exit={{ clipPath: CLIP_CARD, transition: { duration: MORPH_MS / 1000, ease: [0.76, 0, 0.24, 1], delay: 0.1 } }}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button, .ctx-panel")) return;
-        onNext();
+      exit={{ clipPath: clip, transition: { duration: MORPH_MS / 1000, ease: [0.76, 0, 0.24, 1], delay: 0.1 } }}
+      onPointerDown={(e) => {
+        swipe.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const st = swipe.current;
+        swipe.current = null;
+        if (!st || (e.target as HTMLElement).closest("button, .ctx-panel")) return;
+        const dx = e.clientX - st.x;
+        const dy = e.clientY - st.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? onNext() : onPrev();
+        if (Math.abs(dy) > 80 && dy > 0 && Math.abs(dy) > Math.abs(dx)) return onBack();
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) onNext();
       }}
     >
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.45, duration: 0.5 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
@@ -264,7 +286,7 @@ function HostCursor({ c }: { c: Cursor }) {
 
 /* ---------- App ---------- */
 export default function App() {
-  const scale = useStageScale();
+  const { scale, L } = useStage();
   const [nav, setNav] = useState<Nav>({ topic: null, view: 0 });
   const navRef = useRef(nav);
   navRef.current = nav;
@@ -487,7 +509,7 @@ export default function App() {
 
   // Cursor del orador en coordenadas del escenario
   useEffect(() => {
-    if (!isHost) return;
+    if (!isHost || L.portrait) return;
     const onMove = (e: PointerEvent) => {
       const r = stageRef.current?.getBoundingClientRect();
       if (!r) return;
@@ -495,7 +517,7 @@ export default function App() {
     };
     window.addEventListener("pointermove", onMove);
     return () => window.removeEventListener("pointermove", onMove);
-  }, [isHost, scale]);
+  }, [isHost, scale, L.portrait]);
 
   const rejoin = () => {
     setFollowing(true);
@@ -511,11 +533,16 @@ export default function App() {
 
   const inSync =
     !!hostState && following && hostState.topic === nav.topic && (nav.topic === null || hostState.view === nav.view);
-  const showCursor = !isHost && inSync && cursor && Date.now() - cursor.t < 5000;
+  const showCursor = !isHost && !L.portrait && inSync && cursor && Date.now() - cursor.t < 5000;
 
   return (
     <div className="viewport">
-      <div ref={stageRef} className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})`, transformOrigin: "50% 50%", left: "50%", top: "50%", marginLeft: 0 }}>
+      <LayoutCtx.Provider value={L}>
+      <div
+        ref={stageRef}
+        className={`stage${L.portrait ? " portrait" : ""}`}
+        style={{ width: L.W, height: L.H, transform: `translate(-50%, -50%) scale(${scale})`, transformOrigin: "50% 50%", left: "50%", top: "50%" }}
+      >
         <Hub offset={offset} onPick={open} onDrag={onDrag} />
         <AnimatePresence>
           {nav.topic !== null && (
@@ -537,6 +564,7 @@ export default function App() {
         </AnimatePresence>
         <AnimatePresence>{showCursor && cursor && <HostCursor key="cursor" c={cursor} />}</AnimatePresence>
       </div>
+      </LayoutCtx.Provider>
 
       {isHost && (
         <div className="host-badge">
